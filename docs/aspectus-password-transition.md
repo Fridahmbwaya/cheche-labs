@@ -16,6 +16,9 @@ Source: `cheche-aspectus-dev`, Supabase project `lzumqcyhsiegkmzwmlsl`.
 
 Pre-change copies of relevant **public application tables only** were stored by the migration tool in `aspectus_private.password_migration_snapshot`, keyed by `before_password_enrollment_20261217`. These copies are inaccessible to application roles. They do **not** back up Supabase Auth credentials and do **not** replace a separate database backup. Do not expose this private schema via the Data API.
 
+## Important clarification on password counts
+The audit on 17 December found 5 nonempty `auth.users.encrypted_password` values, but **this is not evidence that five employees created passwords**. Supabase's magic-link/OTP signup flow can create an internal random password hash for a passwordless user. These employee accounts existed in November, before our new password login feature was built. Do not classify employee setup status from `encrypted_password` alone. Treat each employee as needing a first-time password setup until there is an explicit, verified account-setup action. The one unconfirmed identity needs separate assistance.
+
 ## Identity rule
 The only permitted password transition for an existing employee is signing in to **the same** Supabase Auth identity and using `auth.updateUser({ password })`. This preserves `auth.uid()` and every foreign-key relationship. Never use `auth.signUp` for an existing profile, never delete/recreate users, and never clear progress to force re-onboarding.
 
@@ -23,7 +26,7 @@ The signup invitation check explicitly denies emails that already have profiles 
 
 ## Employee journey
 1. Go to the approved Aspectus Learning Hub sign-in URL.
-2. If the user knows their current password, sign in with email and password.
+2. Choose **Use email link instead** and sign in to the existing account. Do not assume that a populated Supabase `encrypted_password` means the employee ever set or knows a password.
 3. Otherwise choose **Use email link instead**, open their email link, and sign in to their current account.
 4. In the dashboard select **Username & password settings**.
 5. Select a username and save a password of at least 12 characters.
@@ -58,7 +61,7 @@ We’re updating how you sign in to the Aspectus Learning Hub. You’ll be able 
 
 Please follow these steps:
 1. Open the Aspectus Learning Hub: [insert approved sign-in link].
-2. Choose **Use email link instead** to access your **existing account**. If you already know your current password, you can sign in with it.
+2. Choose **Use email link instead** to access your **existing account**. You do not need a password for this first step.
 3. From your Learning Hub dashboard, open **Username & password settings**.
 4. Set or confirm your username and choose a password of at least 12 characters.
 5. Going forward, use your username or existing email address together with your password to sign in.
