@@ -226,6 +226,7 @@ return <main className="min-h-screen bg-[#FFFBF6] text-[#373435] px-5 py-9"><div
   <span>My profile <span className="text-[#A15F16]">↗</span></span>
  </a>
  <a href="/aspectus/learning-profile" className="rounded-xl border border-[#EADFD3] bg-[#FFF7E9] px-4 py-3 text-sm sm:text-base font-extrabold hover:border-[#FAA954]">My learning profile ↗</a>
+ <a href="/aspectus/account" className="rounded-xl border border-[#BCDCC6] bg-[#F1FAF3] px-4 py-3 text-sm sm:text-base font-extrabold text-[#165C3D] hover:border-[#165C3D]">Username &amp; password settings ↗</a>
 </nav>
 {screen==="home"&&user.role==="org_admin"&&<section className="space-y-6">
  <div className="rounded-[30px] bg-white border border-[#EADFD3] shadow-sm overflow-hidden">
