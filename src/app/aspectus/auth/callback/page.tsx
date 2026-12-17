@@ -26,9 +26,9 @@ export default function AspectusAuthCallback() {
     if(authError||!user)throw new Error("Sign-in link could not establish a session. Please request a new link.");
     const {data:profile}=await db.from("users").select("id,role,org_id").eq("id",user.id).single();
     if(!profile){await db.rpc("aspectus_claim_pending_account");const check=await db.from("users").select("id").eq("id",user.id).maybeSingle();if(!check.data)throw new Error("This email is not yet registered as an Aspectus learner or manager.");}
-    if(!cancelled)window.location.replace("/aspectus");
+    if(!cancelled){ const flow=url.searchParams.get("flow"); window.location.replace(flow==="signup"?"/aspectus/account?welcome=1":flow==="recovery"?"/aspectus/account?recovery=1":"/aspectus"); }
    }catch(e){if(!cancelled)setMessage(e instanceof Error?e.message:"Sign-in failed. Please request another link.");}
   };void finish();return()=>{cancelled=true};
  },[]);
- return <main className="min-h-screen grid place-items-center bg-[#FFF9F2] p-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm"><h1 className="text-2xl font-bold">Aspectus Learning Hub</h1><p role="status" className="mt-4 text-stone-600">{message}</p><a className="mt-6 inline-block underline text-orange-800" href="/preview/aspectus-welcome.html">Back to sign in</a></div></main>;
+ return <main className="min-h-screen grid place-items-center bg-[#FFF9F2] p-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm"><h1 className="text-2xl font-bold">Aspectus Learning Hub</h1><p role="status" className="mt-4 text-stone-600">{message}</p><a className="mt-6 inline-block underline text-orange-800" href="/aspectus/sign-in">Back to sign in</a></div></main>;
 }
