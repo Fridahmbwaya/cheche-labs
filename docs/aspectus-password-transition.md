@@ -26,15 +26,20 @@ The signup invitation check explicitly denies emails that already have profiles 
 
 ## Employee journey
 1. Go to the approved Aspectus Learning Hub sign-in URL.
-2. Choose **Use email link instead** and sign in to the existing account. Do not assume that a populated Supabase `encrypted_password` means the employee ever set or knows a password.
-3. Otherwise choose **Use email link instead**, open their email link, and sign in to their current account.
-4. In the dashboard select **Username & password settings**.
-5. Select a username and save a password of at least 12 characters.
+2. Choose **Use email link instead** and sign in to the **same existing account**. Do not assume the Supabase `encrypted_password` field means the employee has chosen a password.
+3. In the dashboard select **Username & password settings**.
+4. Choose a username and **create your first password** (at least 12 characters).
+5. The app records first-time setup completion in the separate `aspectus_password_setup` table, keyed to the original Supabase Auth user ID. Never use the hash field as a completion signal.
 6. Sign out and sign back in via username/email and password.
 7. Confirm previous learning modules, quiz results, submissions and feedback still appear. Report any discrepancy without creating a new account.
 
 ### Special case: unverified existing account
 One active employee profile was linked to an Auth account without a confirmed email at audit time. Do not include this user in a generic "sign in first" message without separately validating the email-confirmation/invitation route. Do not silently mark their email as confirmed.
+
+## Explicit enrollment tracking
+A passwordless Supabase account can already have a stored random password hash. For this reason, the Learning Hub now stores only **user-initiated, in-app password setup completion** in `public.aspectus_password_setup`. The table starts empty, uses RLS, and has no permission to modify any existing learning record.
+
+At implementation, the database still contained 6 profiles, 7 submissions, 9 saved lesson-progress records, 21 quiz attempts, 40 module assignments and 2 reviewer assignments, with **0 explicit first-time password setups** recorded.
 
 ## Rollout gates before notifying employees
 - [x] Review table relationships: records are tied to immutable user IDs, not passwords/usernames.
@@ -51,7 +56,7 @@ One active employee profile was linked to an Auth account without a confirmed em
 The preview has no `RESEND_API_KEY` configured at the time of implementation. Do not claim that email was delivered. The invitation announcement below is a draft, not a live send.
 
 ## Copy for existing verified employee accounts
-**Subject:** Action requested: Set up your Aspectus Learning Hub password
+**Subject:** Action needed: Create your first Aspectus Learning Hub password
 
 Hi there,
 
@@ -63,12 +68,12 @@ Please follow these steps:
 1. Open the Aspectus Learning Hub: [insert approved sign-in link].
 2. Choose **Use email link instead** to access your **existing account**. You do not need a password for this first step.
 3. From your Learning Hub dashboard, open **Username & password settings**.
-4. Set or confirm your username and choose a password of at least 12 characters.
+4. Choose a username and **create your first password** of at least 12 characters. This is a first-time setup, not a password reset.
 5. Going forward, use your username or existing email address together with your password to sign in.
 
 **Please do not create a new account.** Your existing account already contains your training history.
 
-Email-link sign-in will remain available during the transition. If you have trouble accessing your account or notice missing work, contact the Aspectus administrator before attempting any new registration.
+Email-link sign-in will remain available during the transition. No account migrations or re-registration are required. If you have trouble accessing your account or notice missing work, contact the Aspectus administrator before attempting any new registration.
 
 Thank you,  
 The Aspectus Learning Hub Team
