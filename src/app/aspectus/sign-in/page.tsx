@@ -136,17 +136,17 @@ export default function AspectusSignIn() {
       <section className="rounded-3xl border border-[#EADFD3] bg-white p-6 shadow-sm sm:p-9">
         <div className="mb-6">
           <Link href="/preview/aspectus-welcome.html" className="text-sm font-bold text-[#165C3D] hover:underline">← About the Learning Hub</Link>
-          <h2 className="mt-5 text-3xl font-extrabold">{mode === "login" ? "Welcome back" : mode === "signup" ? "Create your account" : mode === "link" ? "Verify your existing account" : "Reset your password"}</h2>
+          <h2 className="mt-5 text-3xl font-extrabold">{mode === "login" ? "Welcome back" : mode === "signup" ? "Create an account (new employees only)" : mode === "link" ? "Verify your existing account" : "Reset your password"}</h2>
           <p className="mt-2 text-sm leading-6 text-[#72685D]">
             {mode === "login" ? "Enter your username or email address and password." :
-              mode === "signup" ? "Already invited to Aspectus? Set up your individual account." :
+              mode === "signup" ? "Use this only if you are newly invited and have never accessed the Learning Hub. Existing employees should use first-time password setup, not create a second account." :
               mode === "link" ? "Step 1: Enter the email you already use at Aspectus. We will email you a secure link and guide you straight into first-time password setup." :
               "We will send a secure password-reset link to your account email."}
           </p>
         </div>
         {(mode === "login" || mode === "signup") && <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#F6EFE5] p-1">
           <button type="button" onClick={() => changeMode("login")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "login" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>Sign in</button>
-          <button type="button" onClick={() => changeMode("signup")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "signup" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>Create account</button>
+          <button type="button" onClick={() => changeMode("signup")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "signup" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>New employee only</button>
         </div>}
         {mode === "login" && <div role="note" className="mb-5 rounded-xl border-2 border-[#9BCDAE] bg-[#F0F8F1] p-5 text-sm leading-7 text-[#165C3D]">
   <strong className="block text-lg">First time setting up a password?</strong>
