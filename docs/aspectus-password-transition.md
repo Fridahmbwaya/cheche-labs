@@ -1,0 +1,74 @@
+# Aspectus Learning Hub — Password Sign-in Transition
+
+## Objective
+Introduce email-or-username plus password without changing any existing Supabase Auth user IDs, organization memberships, module assignments, submissions, reviewer relationships, quiz attempts, progress or feedback. Keep email magic-link sign-in available during transition.
+
+## Data protection baseline (17 December 2026)
+Source: `cheche-aspectus-dev`, Supabase project `lzumqcyhsiegkmzwmlsl`.
+
+- 6 linked public.users profiles; every profile matches an existing auth.users ID.
+- 7 learning submissions.
+- 21 Aspectus quiz attempts.
+- 9 staged lesson-progress entries.
+- 40 module assignments and 2 reviewer assignments.
+- 0 published learning_reviews and 0 aspectus_review_drafts at audit time.
+- 0 Foundations pilot progress records at audit time.
+
+Pre-change copies of relevant **public application tables only** were stored by the migration tool in `aspectus_private.password_migration_snapshot`, keyed by `before_password_enrollment_20261217`. These copies are inaccessible to application roles. They do **not** back up Supabase Auth credentials and do **not** replace a separate database backup. Do not expose this private schema via the Data API.
+
+## Identity rule
+The only permitted password transition for an existing employee is signing in to **the same** Supabase Auth identity and using `auth.updateUser({ password })`. This preserves `auth.uid()` and every foreign-key relationship. Never use `auth.signUp` for an existing profile, never delete/recreate users, and never clear progress to force re-onboarding.
+
+The signup invitation check explicitly denies emails that already have profiles in `public.users`.
+
+## Employee journey
+1. Go to the approved Aspectus Learning Hub sign-in URL.
+2. If the user knows their current password, sign in with email and password.
+3. Otherwise choose **Use email link instead**, open their email link, and sign in to their current account.
+4. In the dashboard select **Username & password settings**.
+5. Select a username and save a password of at least 12 characters.
+6. Sign out and sign back in via username/email and password.
+7. Confirm previous learning modules, quiz results, submissions and feedback still appear. Report any discrepancy without creating a new account.
+
+### Special case: unverified existing account
+One active employee profile was linked to an Auth account without a confirmed email at audit time. Do not include this user in a generic "sign in first" message without separately validating the email-confirmation/invitation route. Do not silently mark their email as confirmed.
+
+## Rollout gates before notifying employees
+- [x] Review table relationships: records are tied to immutable user IDs, not passwords/usernames.
+- [x] Capture application-table snapshots and baseline record counts.
+- [x] Add existing-account protections to the registration flow.
+- [x] Add in-app account setup guidance.
+- [ ] Verify a complete authenticated password setup using a test account **without** altering real learner records.
+- [ ] Verify exact user ID is unchanged after password setup and follow-up login.
+- [ ] Verify learning-submission, quiz, module progress and review visibility before/after.
+- [ ] Test recovery and unverified-account exception.
+- [ ] Promote only after approval and confirm the stable **production** URL and mail sender.
+- [ ] Send the announcement **only after** the above checks and explicit go-ahead.
+
+The preview has no `RESEND_API_KEY` configured at the time of implementation. Do not claim that email was delivered. The invitation announcement below is a draft, not a live send.
+
+## Copy for existing verified employee accounts
+**Subject:** Action requested: Set up your Aspectus Learning Hub password
+
+Hi there,
+
+We’re updating how you sign in to the Aspectus Learning Hub. You’ll be able to use a username or your existing email address plus a password, rather than requesting an email sign-in link each time.
+
+**Your current learning progress is safe.** Your assigned modules, completed work, quiz results, submissions and any reviewer feedback remain connected to your existing account.
+
+Please follow these steps:
+1. Open the Aspectus Learning Hub: [insert approved sign-in link].
+2. Choose **Use email link instead** to access your **existing account**. If you already know your current password, you can sign in with it.
+3. From your Learning Hub dashboard, open **Username & password settings**.
+4. Set or confirm your username and choose a password of at least 12 characters.
+5. Going forward, use your username or existing email address together with your password to sign in.
+
+**Please do not create a new account.** Your existing account already contains your training history.
+
+Email-link sign-in will remain available during the transition. If you have trouble accessing your account or notice missing work, contact the Aspectus administrator before attempting any new registration.
+
+Thank you,  
+The Aspectus Learning Hub Team
+
+## Separate handling for unverified users
+Prepare an individual verification/invitation message after confirming the correct delivery address and Auth configuration. Do not send password-setup instructions that assume existing email-link access works.
