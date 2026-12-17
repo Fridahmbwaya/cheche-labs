@@ -111,6 +111,16 @@ export default function AspectusAccountSettings() {
       {loading ? <p className="mt-7 rounded-2xl bg-white p-6">Checking your account…</p> :
         error ? <p role="alert" className="mt-7 rounded-2xl border border-red-300 bg-red-50 p-5">{error}</p> :
         <div className="mt-7 space-y-6">
+          {!setupComplete && <nav aria-label="First-time login setup steps" className="grid grid-cols-2 gap-3">
+            <div className={"rounded-2xl border p-4 " + (savedUsername ? "border-[#9BCDAE] bg-[#EAF7EC]" : "border-[#D8E7DD] bg-white")}>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#165C3D]">Step 1 of 2 {savedUsername ? "✓" : ""}</p>
+              <p className="mt-1 text-sm font-bold">Choose a username</p>
+            </div>
+            <div className={"rounded-2xl border p-4 " + (passwordSetupDone ? "border-[#9BCDAE] bg-[#EAF7EC]" : savedUsername ? "border-[#D8E7DD] bg-white" : "border-[#EADFD3] bg-[#F6F2EC]")}>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#165C3D]">Step 2 of 2 {passwordSetupDone ? "✓" : ""}</p>
+              <p className="mt-1 text-sm font-bold">Create your password</p>
+            </div>
+          </nav>}
           {!setupComplete && <p role="note" className="rounded-xl border border-[#A7D5B9] bg-[#F0FAF2] p-5 text-sm font-medium leading-7">
             <strong>First-time setup:</strong> You're already signed in to your existing Aspectus account.
             Choose your username and create a password below. No new account is created and your modules,
