@@ -69,7 +69,7 @@ export default function AspectusAccountSettings() {
       const value = typeof data === "string" ? data : desired;
       setUsername(value); setSavedUsername(value);
       try { localStorage.removeItem("aspectus-pending-username:" + email.toLowerCase()); } catch { /* optional */ }
-      setNameMessage("Username saved. You can use it to sign in with your password.");
+      setNameMessage("Username saved! Now move to Step 2 below to create your first password.");
     } catch (err) { setNameMessage(err instanceof Error ? err.message : "Unable to save username."); }
     finally { setBusyName(false); }
   }
@@ -97,29 +97,32 @@ export default function AspectusAccountSettings() {
     finally { setBusyPassword(false); }
   }
 
+  const setupComplete = passwordSetupDone && !!savedUsername;
   const field = "mt-2 w-full rounded-xl border border-[#D9CEC3] bg-white px-4 py-3.5 text-base text-[#373435] outline-none focus:border-[#165C3D] focus:ring-2 focus:ring-[#D7EBDC]";
   return <main className="min-h-screen bg-[#FFF9F2] px-5 py-10 text-[#373435]">
     <div className="mx-auto max-w-3xl">
-      <Link href="/aspectus" className="font-bold text-[#165C3D] hover:underline">← Back to Learning Hub</Link>
+      {setupComplete ? <Link href="/aspectus" className="font-bold text-[#165C3D] hover:underline">← Back to Learning Hub</Link> :
+        <span className="text-sm font-bold text-[#165C3D]">Aspectus Learning Hub · Secure account setup</span>}
       <header className="mt-7 rounded-3xl bg-[#165C3D] p-8 text-white">
         <p className="text-xs font-extrabold uppercase tracking-widest text-[#F6D4A0]">Your Aspectus account</p>
-        <h1 className="mt-3 text-3xl font-extrabold">{passwordSetupDone ? "Your sign-in settings" : "Set up your password for the first time"}</h1>
-        <p className="mt-3 text-[#E5EFE8]">Keep your current account and all your existing learning history. You are not registering again.</p>
+        <h1 className="mt-3 text-3xl font-extrabold">{setupComplete ? "Your sign-in settings" : "Finish setting up your existing account"}</h1>
+        <p className="mt-3 text-[#E5EFE8]">No new account and no loss of progress: this keeps all your learning, scores, submissions, and reviewer feedback on the same profile.</p>
       </header>
       {loading ? <p className="mt-7 rounded-2xl bg-white p-6">Checking your account…</p> :
         error ? <p role="alert" className="mt-7 rounded-2xl border border-red-300 bg-red-50 p-5">{error}</p> :
         <div className="mt-7 space-y-6">
-          {!passwordSetupDone && <p role="note" className="rounded-xl border border-[#A7D5B9] bg-[#F0FAF2] p-5 text-sm font-medium leading-7">
+          {!setupComplete && <p role="note" className="rounded-xl border border-[#A7D5B9] bg-[#F0FAF2] p-5 text-sm font-medium leading-7">
             <strong>First-time setup:</strong> You're already signed in to your existing Aspectus account.
             Choose your username and create a password below. No new account is created and your modules,
             submissions, quiz scores, progress and reviewer feedback stay under the same employee profile.
           </p>}
-          {passwordSetupDone && savedUsername && <p className="rounded-xl border border-[#A7D5B9] bg-[#F0FAF2] p-5 text-sm font-medium leading-7">
+          {setupComplete && <p className="rounded-xl border border-[#A7D5B9] bg-[#F0FAF2] p-5 text-sm font-medium leading-7">
             ✓ Your username and password setup is complete. You can sign in with <strong>{savedUsername}</strong> or your email address.
           </p>}
           {welcome && <p className="rounded-xl bg-white p-4 text-sm text-[#165C3D]">Your email has been confirmed. Finish setting up your login details below.</p>}
           <section className="rounded-2xl border border-[#EADFD3] bg-white p-6">
-            <div className="flex items-center gap-2"><UserRound className="text-[#165C3D]"/><h2 className="text-xl font-extrabold">Your username</h2></div>
+            <div className="flex items-center gap-2"><UserRound className="text-[#165C3D]"/><h2 className="text-xl font-extrabold">{savedUsername ? "Step 1 — Username saved ✓" : "Step 1 — Choose your username"}</h2></div>
+            <p className="mt-2 text-sm text-[#6D6259]">This will be your sign-in name. Your existing email remains attached to your account.</p>
             <p className="mt-2 text-sm text-[#6D6259]">Email: <strong>{email}</strong></p>
             <label className="mt-5 block text-sm font-bold" htmlFor="aspectus-username">Username
               <input id="aspectus-username" autoComplete="username" className={field} value={username}
@@ -129,11 +132,12 @@ export default function AspectusAccountSettings() {
             {nameMessage && <p role="status" className="mt-4 rounded-xl bg-[#EDF8EF] p-4 text-sm leading-6">{nameMessage}</p>}
             <button type="button" onClick={saveUsername} disabled={busyName || !USERNAME.test(username.trim().toLowerCase())}
               className="mt-5 rounded-xl bg-[#165C3D] px-6 py-3 font-bold text-white disabled:opacity-40">
-              {busyName ? "Saving…" : "Save username"}
+              {busyName ? "Saving…" : savedUsername ? "Update username" : "Save username and continue"}
             </button>
           </section>
           <section className="rounded-2xl border border-[#EADFD3] bg-white p-6">
-            <div className="flex items-center gap-2"><KeyRound className="text-[#165C3D]"/><h2 className="text-xl font-extrabold">{passwordSetupDone ? "Change your password" : "Create your first password"}</h2></div>
+            <div className="flex items-center gap-2"><KeyRound className="text-[#165C3D]"/><h2 className="text-xl font-extrabold">{passwordSetupDone ? "Step 2 — Password saved ✓" : "Step 2 — Create your first password"}</h2></div>
+            {!savedUsername && <p className="mt-3 rounded-xl border border-[#F0D7AF] bg-[#FFF6E8] px-4 py-3 text-sm font-semibold text-[#84571C]">First, complete Step 1 above by saving a username.</p>}
             <p className="mt-2 text-sm leading-7 text-[#6D6259]">Use at least 12 characters. This updates the login credentials for your <strong>existing</strong> account; it does not affect your learning history. Supabase securely stores the password hash, not the Learning Hub.</p>
             <label className="mt-5 block text-sm font-bold">{passwordSetupDone ? "New password" : "Create password"}
               <input name="new-password" type="password" autoComplete="new-password" className={field}
@@ -144,11 +148,19 @@ export default function AspectusAccountSettings() {
                 minLength={12} value={confirm} onChange={e => setConfirm(e.target.value)} />
             </label>
             {passwordMessage && <p role="status" className="mt-4 rounded-xl bg-[#EDF8EF] p-4 text-sm leading-6">{passwordMessage}</p>}
-            <button type="button" onClick={savePassword} disabled={busyPassword || password.length < 12 || password !== confirm}
+            <button type="button" onClick={savePassword} disabled={busyPassword || !savedUsername || password.length < 12 || password !== confirm}
               className="mt-5 rounded-xl bg-[#165C3D] px-6 py-3 font-bold text-white disabled:opacity-40">
               {busyPassword ? "Saving…" : passwordSetupDone ? "Update password" : "Set up my password"}
             </button>
           </section>
+          {setupComplete && <section aria-label="Setup complete" role="status" className="rounded-2xl border-2 border-[#8AC4A1] bg-[#EFFAF1] p-6">
+            <div className="flex items-center gap-3"><ShieldCheck className="text-[#165C3D]"/><h2 className="text-xl font-extrabold text-[#165C3D]">You're all set!</h2></div>
+            <p className="mt-3 text-sm leading-7 text-[#365847]">Your first-time account setup is complete. From now on, sign in with <strong>{savedUsername}</strong> or <strong>{email}</strong> and the password you chose. Your previous modules, progress and feedback are still on this same account.</p>
+            <Link href="/aspectus" className="mt-5 inline-block rounded-xl bg-[#165C3D] px-6 py-3 text-sm font-extrabold text-white">Continue to my Learning Hub →</Link>
+          </section>}
+          <button type="button" onClick={async()=>{await db.auth.signOut();window.location.replace("/aspectus/sign-in");}} className="text-sm font-bold text-[#6D6259] underline">
+            Not your account? Sign out
+          </button>
           <p className="flex items-center gap-2 text-sm text-[#6D6259]"><ShieldCheck size={18} className="text-[#165C3D]"/> Your account roles and course access have not changed.</p>
         </div>}
     </div>
