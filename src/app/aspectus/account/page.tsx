@@ -38,7 +38,7 @@ export default function AspectusAccountSettings() {
         if (!active) return;
         const existing = data?.username || "";
         let pending = "";
-        try { pending = sessionStorage.getItem("aspectus-pending-username") || ""; } catch { /* optional */ }
+        try { pending = localStorage.getItem("aspectus-pending-username:" + (auth.user.email ?? "").toLowerCase()) || ""; } catch { /* optional */ }
         setEmail(auth.user.email ?? "");
         setSavedUsername(existing);
         setUsername(existing || pending);
@@ -60,7 +60,7 @@ export default function AspectusAccountSettings() {
       if (error) throw error;
       const value = typeof data === "string" ? data : desired;
       setUsername(value); setSavedUsername(value);
-      try { sessionStorage.removeItem("aspectus-pending-username"); } catch { /* optional */ }
+      try { localStorage.removeItem("aspectus-pending-username:" + email.toLowerCase()); } catch { /* optional */ }
       setNameMessage("Username saved. You can use it to sign in with your password.");
     } catch (err) { setNameMessage(err instanceof Error ? err.message : "Unable to save username."); }
     finally { setBusyName(false); }
