@@ -140,11 +140,11 @@ export default function AspectusAccountSettings() {
             {!savedUsername && <p className="mt-3 rounded-xl border border-[#F0D7AF] bg-[#FFF6E8] px-4 py-3 text-sm font-semibold text-[#84571C]">First, complete Step 1 above by saving a username.</p>}
             <p className="mt-2 text-sm leading-7 text-[#6D6259]">Use at least 12 characters. This updates the login credentials for your <strong>existing</strong> account; it does not affect your learning history. Supabase securely stores the password hash, not the Learning Hub.</p>
             <label className="mt-5 block text-sm font-bold">{passwordSetupDone ? "New password" : "Create password"}
-              <input name="new-password" type="password" autoComplete="new-password" className={field}
+              <input name="new-password" type="password" autoComplete="new-password" disabled={!savedUsername} className={field}
                 minLength={12} value={password} onChange={e => setPassword(e.target.value)} />
             </label>
             <label className="mt-4 block text-sm font-bold">Confirm new password
-              <input name="confirm-password" type="password" autoComplete="new-password" className={field}
+              <input name="confirm-password" type="password" autoComplete="new-password" disabled={!savedUsername} className={field}
                 minLength={12} value={confirm} onChange={e => setConfirm(e.target.value)} />
             </label>
             {passwordMessage && <p role="status" className="mt-4 rounded-xl bg-[#EDF8EF] p-4 text-sm leading-6">{passwordMessage}</p>}
