@@ -24,13 +24,13 @@ const toast=document.getElementById("toast");
 const submit=form.querySelector('button[type="submit"]');
 function openDialog(){ modal.classList.add("on"); form.querySelector("input").focus(); }
 function closeDialog(){ modal.classList.remove("on"); }
-start.addEventListener("click",openDialog);
+start.addEventListener("click",()=>window.location.assign("/aspectus/sign-in"));
 const howModal=document.getElementById("howModal");
 const openHow=()=>{howModal.classList.add("on");document.getElementById("howClose").focus()};
 const closeHow=()=>howModal.classList.remove("on");
 document.getElementById("howButton").addEventListener("click",openHow);
 document.getElementById("howClose").addEventListener("click",closeHow);
-document.getElementById("howStart").addEventListener("click",()=>{closeHow();openDialog()});
+document.getElementById("howStart").addEventListener("click",()=>window.location.assign("/aspectus/sign-in"));
 howModal.addEventListener("click",e=>{if(e.target===howModal)closeHow()});
 close.addEventListener("click",closeDialog);
 modal.addEventListener("click", e=>{if(e.target===modal)closeDialog()});
