@@ -17,7 +17,7 @@ export default function AspectusAuthCallback() {
     const error=hash.get("error_description")||url.searchParams.get("error_description");
     if(error) throw new Error(error);
     if(code){const {error}=await db.auth.exchangeCodeForSession(code);if(error)throw error;}
-    else if(tokenHash){const {error}=await db.auth.verifyOtp({token_hash:tokenHash,type:type==="signup"?"signup":"magiclink"});if(error)throw error;}
+    else if(tokenHash){const {error}=await db.auth.verifyOtp({token_hash:tokenHash,type:type==="signup"?"signup":type==="recovery"?"recovery":type==="email"?"email":"magiclink"});if(error)throw error;}
     else if(hash.get("access_token")&&hash.get("refresh_token")){
       const {error}=await db.auth.setSession({access_token:hash.get("access_token")!,refresh_token:hash.get("refresh_token")!});
       if(error)throw error;
