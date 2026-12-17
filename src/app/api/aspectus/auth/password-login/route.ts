@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { nextAspectusDestination } from "@/lib/aspectus-onboarding";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
@@ -53,6 +54,16 @@ export async function POST(request: NextRequest) {
     await db.auth.signOut();
     return NextResponse.json({ error: "This email has not been invited to an active Aspectus account." }, { status: 403, headers });
   }
+  // Password sign-in must follow the same onboarding rule as magic links.
+  // The user is never sent to the dashboard while setup remains incomplete.
+  const [usernameResult, passwordResult] = await Promise.all([
+    db.from("aspectus_usernames").select("username").eq("user_id",session.user.id).maybeSingle(),
+    db.from("aspectus_password_setup").select("completed_at").eq("user_id",session.user.id).maybeSingle()
+  ]);
+  const next = nextAspectusDestination({
+    hasUsername: !!usernameResult.data?.username && !usernameResult.error,
+    hasFirstPassword: !!passwordResult.data?.completed_at && !passwordResult.error
+  });
   // Cookies are set by the Supabase SSR server client's Route Handler cookie adapter.
-  return NextResponse.json({ success: true, next: "/aspectus" }, { headers });
+  return NextResponse.json({ success: true, next }, { headers });
 }
