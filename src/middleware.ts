@@ -11,7 +11,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/preview/aspectus-welcome.html", request.url));
   }
 
-  const isFoundations = pathname === "/aspectus/foundations" ||
+  const isFoundations = pathname === "/aspectus/account" || pathname.startsWith("/aspectus/account/") ||
+    pathname === "/aspectus/foundations" ||
     pathname.startsWith("/aspectus/foundations/") ||
     pathname.startsWith("/api/aspectus/foundations/");
   if (!isFoundations) return NextResponse.next();
@@ -43,6 +44,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/", "/login/:path*", "/learn/:path*", "/hr/:path*",
-    "/aspectus/foundations/:path*", "/api/aspectus/foundations/:path*"
+    "/aspectus/foundations/:path*", "/api/aspectus/foundations/:path*",
+    "/aspectus/account/:path*"
   ]
 };
