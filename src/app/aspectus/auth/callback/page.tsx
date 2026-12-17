@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { nextAspectusDestination } from "@/lib/aspectus-onboarding";
 
 export default function AspectusAuthCallback() {
  const [message,setMessage]=useState("Signing you in to Aspectus…");
@@ -38,27 +39,17 @@ export default function AspectusAuthCallback() {
           if(!usernameError){try{localStorage.removeItem(key)}catch{ /* optional */ }}
         }
       }
-      // Existing magic-link users must finish first-time password setup, not
-      // silently land on the dashboard. Use explicit setup records, never the
-      // Supabase encrypted_password hash (passwordless accounts may have one).
-      if(flow==="signup"){
-        window.location.replace("/aspectus/account?welcome=1");
-      }else if(flow==="recovery"){
-        window.location.replace("/aspectus/account?recovery=1");
-      }else{
-        const [passwordSetup, usernameSetup] = await Promise.all([
-          db.from("aspectus_password_setup").select("completed_at").eq("user_id",user.id).maybeSingle(),
-          db.from("aspectus_usernames").select("username").eq("user_id",user.id).maybeSingle()
-        ]);
-        const hasPasswordSetup = !!passwordSetup.data?.completed_at && !passwordSetup.error;
-        const hasUsername = !!usernameSetup.data?.username && !usernameSetup.error;
-        const setupRequested = flow==="setup";
-        window.location.replace(
-          setupRequested || !hasPasswordSetup || !hasUsername
-            ? "/aspectus/account?setup=1"
-            : "/aspectus"
-        );
-      }
+      // Query explicit setup records for every email-link sign-in. Do not
+      // rely on the magic-link URL retaining a query parameter.
+      const [passwordSetup, usernameSetup] = await Promise.all([
+        db.from("aspectus_password_setup").select("completed_at").eq("user_id",user.id).maybeSingle(),
+        db.from("aspectus_usernames").select("username").eq("user_id",user.id).maybeSingle()
+      ]);
+      window.location.replace(nextAspectusDestination({
+        hasFirstPassword: !!passwordSetup.data?.completed_at && !passwordSetup.error,
+        hasUsername: !!usernameSetup.data?.username && !usernameSetup.error,
+        flow
+      }));
     }
    }catch(e){if(!cancelled)setMessage(e instanceof Error?e.message:"Sign-in failed. Please request another link.");}
   };void finish();return()=>{cancelled=true};
