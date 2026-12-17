@@ -78,7 +78,7 @@ export default function AspectusSignIn() {
           email: normalized, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + "/aspectus/auth/callback?flow=setup" }
         });
         if (otpError) throw otpError;
-        setSuccess("We sent a secure sign-in link. Open the newest email; after signing in, you can set a username and password.");
+        setSuccess("Check your inbox for a secure sign-in link. Open it to verify your existing account. If your setup is incomplete, the Learning Hub will guide you through choosing a username and creating your first password.");
         return;
       }
       const { error: resetError } = await db.auth.resetPasswordForEmail(normalized, {
@@ -109,11 +109,11 @@ export default function AspectusSignIn() {
       <section className="rounded-3xl border border-[#EADFD3] bg-white p-6 shadow-sm sm:p-9">
         <div className="mb-6">
           <Link href="/preview/aspectus-welcome.html" className="text-sm font-bold text-[#165C3D] hover:underline">← About the Learning Hub</Link>
-          <h2 className="mt-5 text-3xl font-extrabold">{mode === "login" ? "Welcome back" : mode === "signup" ? "Create your account" : mode === "link" ? "Sign in with email" : "Reset your password"}</h2>
+          <h2 className="mt-5 text-3xl font-extrabold">{mode === "login" ? "Welcome back" : mode === "signup" ? "Create your account" : mode === "link" ? "Verify your existing account" : "Reset your password"}</h2>
           <p className="mt-2 text-sm leading-6 text-[#72685D]">
             {mode === "login" ? "Enter your username or email address and password." :
               mode === "signup" ? "Already invited to Aspectus? Set up your individual account." :
-              mode === "link" ? "For existing accounts that haven't set a password yet." :
+              mode === "link" ? "Step 1: Enter the email you already use at Aspectus. We will email you a secure link and guide you straight into first-time password setup." :
               "We will send a secure password-reset link to your account email."}
           </p>
         </div>
@@ -121,13 +121,13 @@ export default function AspectusSignIn() {
           <button type="button" onClick={() => changeMode("login")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "login" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>Sign in</button>
           <button type="button" onClick={() => changeMode("signup")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "signup" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>Create account</button>
         </div>}
-        {mode === "login" && <div role="note" className="mb-5 rounded-xl border border-[#B6DCC1] bg-[#F0F8F1] p-4 text-sm leading-6 text-[#165C3D]">
-  <strong>Already use the Learning Hub but never created a password?</strong>
-  {" "}Don't create another account or use password reset.
-  <button type="button" onClick={() => changeMode("link")} className="ml-1 font-extrabold underline">
-    Sign in with your existing email link
-  </button>, then open <strong>Username &amp; password settings</strong> to create your first password.
-  Your previous learning work is preserved.
+        {mode === "login" && <div role="note" className="mb-5 rounded-xl border-2 border-[#9BCDAE] bg-[#F0F8F1] p-5 text-sm leading-7 text-[#165C3D]">
+  <strong className="block text-lg">First time setting up a password?</strong>
+  <p>Keep your existing account and all your learning progress. We will email you a secure link to verify your identity, then take you directly to a guided two-step setup.</p>
+  <button type="button" onClick={() => changeMode("link")}
+    className="mt-3 rounded-xl bg-[#165C3D] px-5 py-3 text-sm font-extrabold text-white">
+    Start first-time password setup →
+  </button>
 </div>}
 {mode === "signup" && <div role="note" className="mb-5 rounded-xl border border-[#B6DCC1] bg-[#F0F8F1] p-4 text-sm leading-6 text-[#165C3D]">
   <strong>Already have an Aspectus Learning Hub account?</strong> Do not create a replacement account.
@@ -171,7 +171,7 @@ export default function AspectusSignIn() {
           {error && <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           {success && <p role="status" className="rounded-xl border border-[#9BCDAE] bg-[#F0F8F1] p-4 text-sm leading-7 text-[#165C3D]">{success}</p>}
           <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#165C3D] px-6 py-4 text-base font-bold text-white hover:bg-[#0B492B] disabled:opacity-50">
-            {busy ? "Working…" : mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : mode === "link" ? "Email me a sign-in link" : "Send reset link"}
+            {busy ? "Working…" : mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : mode === "link" ? "Email me my secure setup link" : "Send reset link"}
             {!busy && <ArrowRight size={18}/>}
           </button>
         </form>
