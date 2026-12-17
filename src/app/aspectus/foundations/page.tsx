@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { FOUNDATIONS_COURSE_SLUG, foundationsModules } from "@/lib/aspectus-foundations-course";
 import type { FoundationProgress } from "@/lib/aspectus-foundations-types";
@@ -34,6 +35,19 @@ export default async function Foundations() {
   if (profileError || !profile?.is_active) {
     return <MessagePage title="Account check unavailable"
       message="The active Aspectus account could not be verified. No private course content has been disclosed." />;
+  }
+
+  // The private pilot follows the same first-time login flow as the main Hub.
+  const [username, passwordSetup] = await Promise.all([
+    db.from("aspectus_usernames").select("username").eq("user_id",user.id).maybeSingle(),
+    db.from("aspectus_password_setup").select("completed_at").eq("user_id",user.id).maybeSingle()
+  ]);
+  if (username.error || passwordSetup.error) {
+    return <MessagePage title="Account setup check unavailable"
+      message="We couldn't verify whether first-time login setup is complete. No course data has been changed. Please open your account settings again." />;
+  }
+  if (!username.data?.username || !passwordSetup.data?.completed_at) {
+    redirect("/aspectus/account?setup=1");
   }
 
   const { data: stored, error: progressError } = await db.from("aspectus_foundations_progress")
