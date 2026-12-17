@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export default async function Foundations() {
   const db = createClient();
   const { data: { user }, error } = await db.auth.getUser();
-  if (error || !user || user.email?.toLowerCase() !== "fridahmunji@gmail.com" || !user.email_confirmed_at) notFound();
-  const { data: profile } = await db.from("users").select("id,is_active").eq("id",user.id).maybeSingle();
-  if (!profile?.is_active) notFound();
+  // Do not return a misleading 404 to a legitimate learner who has not signed in yet.
+  if (error || !user) return <main className="mx-auto mt-20 max-w-lg rounded-3xl border bg-white p-8 text-[#373435]"><p className="text-sm font-bold uppercase tracking-wider text-[#165C3D]">Aspectus Foundations · Private pilot</p><h1 className="mt-3 text-3xl font-bold">Sign in to continue</h1><p className="mt-4">This pilot is available to the authorized Aspectus account only. Sign in using <strong>fridahmunji@gmail.com</strong>, then return to this page.</p><a className="mt-6 inline-block rounded-xl bg-[#165C3D] px-6 py-3 font-bold text-white" href="/preview/aspectus-welcome.html">Continue to Aspectus sign-in</a></main>;
+  if (user.email?.toLowerCase() !== "fridahmunji@gmail.com" || !user.email_confirmed_at) return <main className="mx-auto mt-20 max-w-lg p-8"><h1 className="text-2xl font-bold">This course is restricted</h1><p className="mt-3">Your account does not have access to this private pilot.</p><Link href="/aspectus" className="mt-4 inline-block underline">Back to Learning Hub</Link></main>;
+  const { data: profile, error: profileError } = await db.from("users").select("id,is_active").eq("id",user.id).maybeSingle();
+  if (profileError || !profile?.is_active) return <main className="mx-auto mt-20 max-w-lg p-8"><h1 className="text-2xl font-bold">Account check unavailable</h1><p className="mt-3">We could not verify your active Aspectus account. Your learning content has not been exposed.</p><Link href="/aspectus" className="mt-4 inline-block underline">Back to Learning Hub</Link></main>;
   const modules = ["Welcome to Aspectus","Our business and customers","Being an Aspectus employee","Introduction to solar energy","PV systems and components","Solar water heating","Solar lighting","Water pumping and agriculture","Sales and customer journey","Technical operations and safety","Finance, procurement and inventory","Aspectus business challenge"];
   return <main className="mx-auto max-w-5xl px-5 py-10 text-[#373435]">
     <Link href="/aspectus" className="underline">Back to Learning Hub</Link>
