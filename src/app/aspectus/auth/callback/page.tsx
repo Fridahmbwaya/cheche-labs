@@ -38,6 +38,15 @@ export default function AspectusAuthCallback() {
           const {error:usernameError}=await db.rpc("aspectus_set_username",{p_username:preferred});
           if(!usernameError){try{localStorage.removeItem(key)}catch{ /* optional */ }}
         }
+        // Newly invited employees already chose a password on the signup form.
+        // After email verification, record it; do not ask them to set it twice.
+        // Existing email-link users NEVER enter this signup-only branch.
+        const {error:setupError}=await db.from("aspectus_password_setup")
+          .insert({user_id:user.id});
+        if(setupError&&setupError.code!=="23505"){
+          // Leave the account usable; the setup page will safely offer recovery.
+          console.error("Aspectus signup setup-record save failed");
+        }
       }
       // Query explicit setup records for every email-link sign-in. Do not
       // rely on the magic-link URL retaining a query parameter.
