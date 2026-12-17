@@ -121,7 +121,15 @@ export default function AspectusSignIn() {
           <button type="button" onClick={() => changeMode("login")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "login" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>Sign in</button>
           <button type="button" onClick={() => changeMode("signup")} className={"rounded-lg px-3 py-3 text-sm font-bold " + (mode === "signup" ? "bg-white shadow text-[#165C3D]" : "text-[#72685D]")}>Create account</button>
         </div>}
-        {mode === "signup" && <div role="note" className="mb-5 rounded-xl border border-[#B6DCC1] bg-[#F0F8F1] p-4 text-sm leading-6 text-[#165C3D]">
+        {mode === "login" && <div role="note" className="mb-5 rounded-xl border border-[#B6DCC1] bg-[#F0F8F1] p-4 text-sm leading-6 text-[#165C3D]">
+  <strong>Already use the Learning Hub but never created a password?</strong>
+  {" "}Don't create another account or use password reset.
+  <button type="button" onClick={() => changeMode("link")} className="ml-1 font-extrabold underline">
+    Sign in with your existing email link
+  </button>, then open <strong>Username &amp; password settings</strong> to create your first password.
+  Your previous learning work is preserved.
+</div>}
+{mode === "signup" && <div role="note" className="mb-5 rounded-xl border border-[#B6DCC1] bg-[#F0F8F1] p-4 text-sm leading-6 text-[#165C3D]">
   <strong>Already have an Aspectus Learning Hub account?</strong> Do not create a replacement account.
   <button type="button" onClick={() => changeMode("link")} className="ml-1 font-extrabold underline">Use your existing email to sign in</button>,
   then set or confirm your password in <strong>Username &amp; password settings</strong>. Your existing progress and reviewer history will stay linked to your account.
