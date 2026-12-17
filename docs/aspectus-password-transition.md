@@ -24,6 +24,38 @@ The only permitted password transition for an existing employee is signing in to
 
 The signup invitation check explicitly denies emails that already have profiles in `public.users`.
 
+## Verified application flow (development preview)
+
+**A. Existing, verified employee who has not set up credentials**
+1. Open the **stable Aspectus preview link** (not an older one-off deployment link).
+2. On sign-in, choose **Start first-time password setup**.
+3. Enter the **existing registered email** and request the secure email link.
+4. Open the newest magic link. After account verification, the callback checks the separate explicit username and password-setup records and automatically sends the employee to `/aspectus/account?setup=1`.
+5. **Step 1:** choose and save a username. The password step unlocks after the username is saved.
+6. **Step 2:** create and confirm a password (at least 12 characters). The update applies to the existing Supabase Auth identity only; a separate record notes successful first-time setup.
+7. The page shows **You're all set!** and a **Continue to my Learning Hub** button.
+8. Further visits use username **or** existing email plus password. Magic links remain available.
+
+**B. Already signed in but has not completed setup**
+- Opening either the sign-in page or the Learning Hub automatically routes the employee to the incomplete setup steps. They do not need another email link.
+- If a setup-status lookup is temporarily unavailable, the dashboard offers a direct setup link rather than entering a redirect loop.
+
+**C. Already set up**
+- Password login or a later magic-link login routes directly to the Learning Hub. The credentials form is still available from the account settings link.
+
+**D. New invited user (not an existing profile)**
+- Choose **Create account**, set username/password, verify email. The email-confirmation callback claims the approved invitation, stores the chosen username, and records the password set during signup. A second password creation is not required.
+- A user whose email already has an employee profile cannot sign up as a replacement account.
+
+**E. Special handling and error paths**
+- The one account whose email is not verified needs individual verification support before using this flow.
+- Invalid or expired magic links show an error and return to sign-in; users can request a fresh link.
+- Taken usernames show an error without modifying any learning records.
+- If a password update succeeds but setup-status tracking fails, the UI tells the user that the password was saved, and does not claim setup completion.
+- Magic-link redirects and cookies are origin-specific. Use one stable preview hostname consistently; the Supabase allowlist for that hostname must be confirmed before rollout.
+
+**Testing:** Eight automatic routing test cases are run by `npm run prebuild` before every Vercel build. This verifies the shared navigation decisions but **does not substitute for an end-to-end real email and browser-session test**. Do not send rollout emails until that final test passes.
+
 ## Employee journey
 1. Go to the approved Aspectus Learning Hub sign-in URL.
 2. Choose **Use email link instead** and sign in to the **same existing account**. Do not assume the Supabase `encrypted_password` field means the employee has chosen a password.
