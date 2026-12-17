@@ -12,7 +12,7 @@ function MessagePage({ title, message, login = false }: { title: string; message
     <h1 className="mt-3 text-3xl font-extrabold">{title}</h1>
     <p className="mt-4 leading-7">{message}</p>
     {login ?
-      <a className="mt-6 inline-block rounded-xl bg-[#165C3D] px-5 py-3 font-bold text-white" href="/preview/aspectus-welcome.html">Continue to Aspectus sign-in</a> :
+      <a className="mt-6 inline-block rounded-xl bg-[#165C3D] px-5 py-3 font-bold text-white" href="/aspectus/sign-in">Continue to Aspectus sign-in</a> :
       <Link className="mt-6 inline-block underline" href="/aspectus">Back to Learning Hub</Link>}
   </main>;
 }
