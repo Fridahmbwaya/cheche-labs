@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { ShieldCheck, KeyRound, UserRound } from "lucide-react";
+
+const db = createClient();
+const USERNAME = /^[a-z][a-z0-9._-]{2,23}$/;
+
+export default function AspectusAccountSettings() {
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [savedUsername, setSavedUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busyName, setBusyName] = useState(false);
+  const [busyPassword, setBusyPassword] = useState(false);
+  const [nameMessage, setNameMessage] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [error, setError] = useState("");
+  const [welcome, setWelcome] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data: auth, error: authError } = await db.auth.getUser();
+        if (authError || !auth.user) { window.location.replace("/aspectus/sign-in"); return; }
+        if (!auth.user.email_confirmed_at) throw new Error("Please confirm your email address first.");
+        const { data: profile } = await db.from("users").select("id,is_active").eq("id",auth.user.id).maybeSingle();
+        if (!profile?.is_active) throw new Error("Your active Aspectus account could not be verified. Please contact an administrator.");
+        const { data, error: nameError } = await db.from("aspectus_usernames")
+          .select("username").eq("user_id",auth.user.id).maybeSingle();
+        if (nameError) throw nameError;
+        if (!active) return;
+        const existing = data?.username || "";
+        let pending = "";
+        try { pending = sessionStorage.getItem("aspectus-pending-username") || ""; } catch { /* optional */ }
+        setEmail(auth.user.email ?? "");
+        setSavedUsername(existing);
+        setUsername(existing || pending);
+        setWelcome(new URLSearchParams(window.location.search).get("welcome") === "1");
+      } catch (err) { if (active) setError(err instanceof Error ? err.message : "Account setup is unavailable."); }
+      finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function saveUsername() {
+    if (busyName) return;
+    setNameMessage("");
+    const desired = username.trim().toLowerCase();
+    if (!USERNAME.test(desired)) { setNameMessage("Use 3–24 characters beginning with a letter; letters, numbers, periods, underscores or hyphens only."); return; }
+    setBusyName(true);
+    try {
+      const { data, error } = await db.rpc("aspectus_set_username", { p_username: desired });
+      if (error) throw error;
+      const value = typeof data === "string" ? data : desired;
+      setUsername(value); setSavedUsername(value);
+      try { sessionStorage.removeItem("aspectus-pending-username"); } catch { /* optional */ }
+      setNameMessage("Username saved. You can use it to sign in with your password.");
+    } catch (err) { setNameMessage(err instanceof Error ? err.message : "Unable to save username."); }
+    finally { setBusyName(false); }
+  }
+
+  async function savePassword() {
+    if (busyPassword) return;
+    setPasswordMessage("");
+    if (password.length < 12) { setPasswordMessage("Choose a password with at least 12 characters."); return; }
+    if (password !== confirm) { setPasswordMessage("Passwords do not match."); return; }
+    setBusyPassword(true);
+    try {
+      const { error } = await db.auth.updateUser({ password });
+      if (error) throw error;
+      setPassword(""); setConfirm("");
+      setPasswordMessage("Password saved. You can now sign in using your email or saved username and password.");
+    } catch (err) { setPasswordMessage(err instanceof Error ? err.message : "Unable to update password."); }
+    finally { setBusyPassword(false); }
+  }
+
+  const field = "mt-2 w-full rounded-xl border border-[#D9CEC3] bg-white px-4 py-3.5 text-base text-[#373435] outline-none focus:border-[#165C3D] focus:ring-2 focus:ring-[#D7EBDC]";
+  return <main className="min-h-screen bg-[#FFF9F2] px-5 py-10 text-[#373435]">
+    <div className="mx-auto max-w-3xl">
+      <Link href="/aspectus" className="font-bold text-[#165C3D] hover:underline">← Back to Learning Hub</Link>
+      <header className="mt-7 rounded-3xl bg-[#165C3D] p-8 text-white">
+        <p className="text-xs font-extrabold uppercase tracking-widest text-[#F6D4A0]">Your Aspectus account</p>
+        <h1 className="mt-3 text-3xl font-extrabold">Username and password settings</h1>
+        <p className="mt-3 text-[#E5EFE8]">Manage how you sign in, without changing any courses, assignments or learning progress.</p>
+      </header>
+      {loading ? <p className="mt-7 rounded-2xl bg-white p-6">Checking your account…</p> :
+        error ? <p role="alert" className="mt-7 rounded-2xl border border-red-300 bg-red-50 p-5">{error}</p> :
+        <div className="mt-7 space-y-6">
+          {welcome && <p className="rounded-xl border border-[#A7D5B9] bg-[#F0FAF2] p-5 text-sm font-medium leading-7">Your email has been confirmed. Finish your setup by saving your username below. If you created your account with a password, you can keep it; you can also change it here.</p>}
+          <section className="rounded-2xl border border-[#EADFD3] bg-white p-6">
+            <div className="flex items-center gap-2"><UserRound className="text-[#165C3D]"/><h2 className="text-xl font-extrabold">Your username</h2></div>
+            <p className="mt-2 text-sm text-[#6D6259]">Email: <strong>{email}</strong></p>
+            <label className="mt-5 block text-sm font-bold" htmlFor="aspectus-username">Username
+              <input id="aspectus-username" autoComplete="username" className={field} value={username}
+                onChange={e => {setUsername(e.target.value);setNameMessage("");}} placeholder="e.g. fridah.mbwaya" />
+            </label>
+            <p className="mt-2 text-xs text-[#6D6259]">{savedUsername ? "Current username: " + savedUsername : "Choose your first username."} Usernames must be unique.</p>
+            {nameMessage && <p role="status" className="mt-4 rounded-xl bg-[#EDF8EF] p-4 text-sm leading-6">{nameMessage}</p>}
+            <button type="button" onClick={saveUsername} disabled={busyName || !USERNAME.test(username.trim().toLowerCase())}
+              className="mt-5 rounded-xl bg-[#165C3D] px-6 py-3 font-bold text-white disabled:opacity-40">
+              {busyName ? "Saving…" : "Save username"}
+            </button>
+          </section>
+          <section className="rounded-2xl border border-[#EADFD3] bg-white p-6">
+            <div className="flex items-center gap-2"><KeyRound className="text-[#165C3D]"/><h2 className="text-xl font-extrabold">Set or change password</h2></div>
+            <p className="mt-2 text-sm leading-7 text-[#6D6259]">Existing email-link users can set a password here. Use at least 12 characters. Supabase securely manages the password; it is never stored in the Learning Hub database.</p>
+            <label className="mt-5 block text-sm font-bold">New password
+              <input name="new-password" type="password" autoComplete="new-password" className={field}
+                minLength={12} value={password} onChange={e => setPassword(e.target.value)} />
+            </label>
+            <label className="mt-4 block text-sm font-bold">Confirm new password
+              <input name="confirm-password" type="password" autoComplete="new-password" className={field}
+                minLength={12} value={confirm} onChange={e => setConfirm(e.target.value)} />
+            </label>
+            {passwordMessage && <p role="status" className="mt-4 rounded-xl bg-[#EDF8EF] p-4 text-sm leading-6">{passwordMessage}</p>}
+            <button type="button" onClick={savePassword} disabled={busyPassword || password.length < 12 || password !== confirm}
+              className="mt-5 rounded-xl bg-[#165C3D] px-6 py-3 font-bold text-white disabled:opacity-40">
+              {busyPassword ? "Saving…" : "Save password"}
+            </button>
+          </section>
+          <p className="flex items-center gap-2 text-sm text-[#6D6259]"><ShieldCheck size={18} className="text-[#165C3D]"/> Your account roles and course access have not changed.</p>
+        </div>}
+    </div>
+  </main>;
+}
