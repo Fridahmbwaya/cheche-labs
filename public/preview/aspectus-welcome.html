@@ -10,7 +10,8 @@ const supabase = createClient("https://lzumqcyhsiegkmzwmlsl.supabase.co","sb_pub
 // Establish the session here and immediately clear credentials from the URL.
 function finishEmailSignIn(){
  const fragment=new URLSearchParams(window.location.hash.slice(1));
- if(!fragment.has("access_token")&&!fragment.has("error_description")&&!new URLSearchParams(location.search).has("code"))return;
+ const query=new URLSearchParams(window.location.search);
+ if(!fragment.has("access_token")&&!fragment.has("error_description")&&!query.has("code")&&!query.has("token_hash")&&!query.has("error_description"))return;
  // All sessions must be established by the Next.js callback, which stores the
  // SSR cookies used by /aspectus. The welcome-page Supabase client does not.
  window.location.replace("/aspectus/auth/callback"+window.location.search+window.location.hash);
