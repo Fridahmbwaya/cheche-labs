@@ -67,7 +67,7 @@ export default function AspectusSignIn() {
           options: { emailRedirectTo: window.location.origin + "/aspectus/auth/callback?flow=signup" }
         });
         if (signupError) throw signupError;
-        try { sessionStorage.setItem("aspectus-pending-username",userName); } catch { /* Optional convenience only */ }
+        try { localStorage.setItem("aspectus-pending-username:" + normalized, userName); } catch { /* Optional convenience only */ }
         setSuccess("Check your email for the account confirmation link. After verification, you can finish setting up your username. If you already have an Aspectus account, use your existing email sign-in link to set a password instead.");
         setPassword(""); setConfirm("");
         return;
