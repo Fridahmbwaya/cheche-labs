@@ -1,9 +1,10 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { nextAspectusDestination } from "@/lib/aspectus-onboarding";
 import { Eye, EyeOff, LockKeyhole, SunMedium, UserRound, ArrowRight, ShieldCheck } from "lucide-react";
 
 type Mode = "login" | "signup" | "link" | "reset";
@@ -22,6 +23,32 @@ export default function AspectusSignIn() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const db = createClient();
+
+  useEffect(() => {
+    // If a learner opens the sign-in page while already signed in on this
+    // origin, don't ask for another magic link: continue their setup.
+    let active = true;
+    async function resumeExistingAccount() {
+      const client = createClient();
+      const { data: auth, error: authError } = await client.auth.getUser();
+      if (!active || authError || !auth.user) return;
+      const { data: profile, error: profileError } = await client.from("users")
+        .select("id,is_active").eq("id",auth.user.id).maybeSingle();
+      if (!active || profileError || !profile?.is_active) return;
+      const [name, passwordSetup] = await Promise.all([
+        client.from("aspectus_usernames").select("username").eq("user_id",auth.user.id).maybeSingle(),
+        client.from("aspectus_password_setup").select("completed_at").eq("user_id",auth.user.id).maybeSingle()
+      ]);
+      if (!active || name.error || passwordSetup.error) return;
+      const next = nextAspectusDestination({
+        hasUsername: !!name.data?.username,
+        hasFirstPassword: !!passwordSetup.data?.completed_at
+      });
+      if (next !== "/aspectus") window.location.replace(next);
+    }
+    void resumeExistingAccount();
+    return () => { active = false; };
+  }, []);
 
   function changeMode(value: Mode) {
     setMode(value); setError(""); setSuccess("");
