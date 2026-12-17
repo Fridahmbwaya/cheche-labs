@@ -38,7 +38,27 @@ export default function AspectusAuthCallback() {
           if(!usernameError){try{localStorage.removeItem(key)}catch{ /* optional */ }}
         }
       }
-      window.location.replace(flow==="signup"?"/aspectus/account?welcome=1":flow==="recovery"?"/aspectus/account?recovery=1":"/aspectus");
+      // Existing magic-link users must finish first-time password setup, not
+      // silently land on the dashboard. Use explicit setup records, never the
+      // Supabase encrypted_password hash (passwordless accounts may have one).
+      if(flow==="signup"){
+        window.location.replace("/aspectus/account?welcome=1");
+      }else if(flow==="recovery"){
+        window.location.replace("/aspectus/account?recovery=1");
+      }else{
+        const [passwordSetup, usernameSetup] = await Promise.all([
+          db.from("aspectus_password_setup").select("completed_at").eq("user_id",user.id).maybeSingle(),
+          db.from("aspectus_usernames").select("username").eq("user_id",user.id).maybeSingle()
+        ]);
+        const hasPasswordSetup = !!passwordSetup.data?.completed_at && !passwordSetup.error;
+        const hasUsername = !!usernameSetup.data?.username && !usernameSetup.error;
+        const setupRequested = flow==="setup";
+        window.location.replace(
+          setupRequested || !hasPasswordSetup || !hasUsername
+            ? "/aspectus/account?setup=1"
+            : "/aspectus"
+        );
+      }
     }
    }catch(e){if(!cancelled)setMessage(e instanceof Error?e.message:"Sign-in failed. Please request another link.");}
   };void finish();return()=>{cancelled=true};
