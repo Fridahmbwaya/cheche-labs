@@ -26,7 +26,20 @@ export default function AspectusAuthCallback() {
     if(authError||!user)throw new Error("Sign-in link could not establish a session. Please request a new link.");
     const {data:profile}=await db.from("users").select("id,role,org_id").eq("id",user.id).single();
     if(!profile){await db.rpc("aspectus_claim_pending_account");const check=await db.from("users").select("id").eq("id",user.id).maybeSingle();if(!check.data)throw new Error("This email is not yet registered as an Aspectus learner or manager.");}
-    if(!cancelled){ const flow=url.searchParams.get("flow"); window.location.replace(flow==="signup"?"/aspectus/account?welcome=1":flow==="recovery"?"/aspectus/account?recovery=1":"/aspectus"); }
+    if(!cancelled){
+      const flow=url.searchParams.get("flow");
+      if(flow==="signup"&&user.email){
+        // A username is saved only after verified auth and the invited account is claimed.
+        const key="aspectus-pending-username:"+user.email.toLowerCase();
+        let preferred="";
+        try{preferred=localStorage.getItem(key)||""}catch{ /* optional */ }
+        if(preferred){
+          const {error:usernameError}=await db.rpc("aspectus_set_username",{p_username:preferred});
+          if(!usernameError){try{localStorage.removeItem(key)}catch{ /* optional */ }}
+        }
+      }
+      window.location.replace(flow==="signup"?"/aspectus/account?welcome=1":flow==="recovery"?"/aspectus/account?recovery=1":"/aspectus");
+    }
    }catch(e){if(!cancelled)setMessage(e instanceof Error?e.message:"Sign-in failed. Please request another link.");}
   };void finish();return()=>{cancelled=true};
  },[]);
