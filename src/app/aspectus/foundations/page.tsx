@@ -1,21 +1,52 @@
 import Link from "next/link";
-
 import { createClient } from "@/lib/supabase/server";
+import { FOUNDATIONS_COURSE_SLUG, foundationsModules } from "@/lib/aspectus-foundations-course";
+import type { FoundationProgress } from "@/lib/aspectus-foundations-types";
+import FoundationsExperience from "./FoundationsExperience";
 
 export const dynamic = "force-dynamic";
+
+function MessagePage({ title, message, login = false }: { title: string; message: string; login?: boolean }) {
+  return <main className="mx-auto mt-20 max-w-lg rounded-3xl border bg-white p-8 text-[#373435]">
+    <p className="text-xs font-extrabold uppercase tracking-wide text-[#165C3D]">Aspectus Foundations · Private pilot</p>
+    <h1 className="mt-3 text-3xl font-extrabold">{title}</h1>
+    <p className="mt-4 leading-7">{message}</p>
+    {login ?
+      <a className="mt-6 inline-block rounded-xl bg-[#165C3D] px-5 py-3 font-bold text-white" href="/preview/aspectus-welcome.html">Continue to Aspectus sign-in</a> :
+      <Link className="mt-6 inline-block underline" href="/aspectus">Back to Learning Hub</Link>}
+  </main>;
+}
+
 export default async function Foundations() {
   const db = createClient();
-  const { data: { user }, error } = await db.auth.getUser();
-  // Do not return a misleading 404 to a legitimate learner who has not signed in yet.
-  if (error || !user) return <main className="mx-auto mt-20 max-w-lg rounded-3xl border bg-white p-8 text-[#373435]"><p className="text-sm font-bold uppercase tracking-wider text-[#165C3D]">Aspectus Foundations · Private pilot</p><h1 className="mt-3 text-3xl font-bold">Sign in to continue</h1><p className="mt-4">This pilot is available to the authorized Aspectus account only. Sign in using <strong>fridahmunji@gmail.com</strong>, then return to this page.</p><a className="mt-6 inline-block rounded-xl bg-[#165C3D] px-6 py-3 font-bold text-white" href="/preview/aspectus-welcome.html">Continue to Aspectus sign-in</a></main>;
-  if (user.email?.toLowerCase() !== "fridahmunji@gmail.com" || !user.email_confirmed_at) return <main className="mx-auto mt-20 max-w-lg p-8"><h1 className="text-2xl font-bold">This course is restricted</h1><p className="mt-3">Your account does not have access to this private pilot.</p><Link href="/aspectus" className="mt-4 inline-block underline">Back to Learning Hub</Link></main>;
-  const { data: profile, error: profileError } = await db.from("users").select("id,is_active").eq("id",user.id).maybeSingle();
-  if (profileError || !profile?.is_active) return <main className="mx-auto mt-20 max-w-lg p-8"><h1 className="text-2xl font-bold">Account check unavailable</h1><p className="mt-3">We could not verify your active Aspectus account. Your learning content has not been exposed.</p><Link href="/aspectus" className="mt-4 inline-block underline">Back to Learning Hub</Link></main>;
-  const modules = ["Welcome to Aspectus","Our business and customers","Being an Aspectus employee","Introduction to solar energy","PV systems and components","Solar water heating","Solar lighting","Water pumping and agriculture","Sales and customer journey","Technical operations and safety","Finance, procurement and inventory","Aspectus business challenge"];
-  return <main className="mx-auto max-w-5xl px-5 py-10 text-[#373435]">
-    <Link href="/aspectus" className="underline">Back to Learning Hub</Link>
-    <header className="my-6 rounded-3xl bg-[#165C3D] p-8 text-white"><p className="text-sm uppercase tracking-widest">Private pilot · Foundations</p><h1 className="mt-3 text-4xl font-bold">Welcome to Aspectus</h1><p className="mt-3 text-lg">Build shared company knowledge, regardless of your role.</p></header>
-    <div className="grid gap-6 md:grid-cols-[1fr_2fr]"><aside className="rounded-2xl border p-5"><h2 className="font-bold">Course roadmap</h2><ol className="mt-4 space-y-3">{modules.map((title,i)=><li key={title} className="text-sm">{i+1}. {title} <span className="block text-gray-500">{i===0?"Draft lesson":"In development"}</span></li>)}</ol></aside>
-    <article className="space-y-6 rounded-2xl border p-6"><h2 className="text-2xl font-bold">1. Welcome to the team</h2><p>Whether you join sales, technical, marketing, finance or administration, your work contributes to the customer experience. Understanding the wider business helps you collaborate and communicate confidently.</p><h3 className="text-xl font-bold">Our story</h3><p>Aspectus has operated since 2015, providing solar installation and maintenance solutions. Company figures and licensing details are pending confirmation before publication.</p><h3 className="text-xl font-bold">Our solutions</h3><ul className="list-disc space-y-2 pl-5"><li>Solar photovoltaic power: electricity from sunlight.</li><li>Solar water heating: using sunlight to heat water.</li><li>Solar outdoor lighting: lighting for outdoor spaces.</li><li>Solar water pumping: using solar electricity to move water.</li><li>Renewable energy solutions for agriculture.</li></ul><h3 className="text-xl font-bold">Professional judgment</h3><p>Understand the customer need before recommending a solution. If you cannot verify a technical claim, consult the appropriate colleague rather than guessing.</p><details className="rounded-xl bg-[#F2FCF6] p-4"><summary className="cursor-pointer font-semibold">Knowledge check: Which solution directly generates electricity from sunlight?</summary><p className="mt-3">Solar photovoltaic (PV) power. Solar water heating instead uses sunlight to heat water.</p></details><p className="text-sm text-gray-600">Draft preview only. Assessment scoring and persistent progress are not yet implemented.</p></article></div>
-  </main>;
+  const { data: auth, error } = await db.auth.getUser();
+  const user = auth.user;
+  if (error || !user) return <MessagePage title="Sign in to continue"
+    message="This course is available to one authorized Aspectus pilot account. Use fridahmunji@gmail.com to sign in, then return here." login />;
+
+  if (user.email?.toLowerCase() !== "fridahmunji@gmail.com" || !user.email_confirmed_at) {
+    return <MessagePage title="This course is restricted"
+      message="Your account does not have access to this private Foundations pilot." />;
+  }
+
+  const { data: profile, error: profileError } = await db.from("users")
+    .select("id,is_active").eq("id",user.id).maybeSingle();
+  if (profileError || !profile?.is_active) {
+    return <MessagePage title="Account check unavailable"
+      message="The active Aspectus account could not be verified. No private course content has been disclosed." />;
+  }
+
+  const { data: stored, error: progressError } = await db.from("aspectus_foundations_progress")
+    .select("progress").eq("user_id",user.id).eq("course_slug",FOUNDATIONS_COURSE_SLUG).maybeSingle();
+  if (progressError) return <MessagePage title="Progress service unavailable"
+    message="Your account is verified, but private progress storage is currently unavailable. Please reopen this page when database access is restored." />;
+
+  // Remove answer keys before any lesson data crosses the server/client boundary.
+  const safeModules = foundationsModules.map(({ questions, ...mod }) => ({
+    ...mod, questions: questions.map(([prompt, options]) => ({ prompt, options }))
+  }));
+  const initialProgress = (stored?.progress && typeof stored.progress === "object" && !Array.isArray(stored.progress)
+    ? stored.progress : {}) as FoundationProgress;
+
+  return <FoundationsExperience modules={safeModules} initialProgress={initialProgress} />;
 }
