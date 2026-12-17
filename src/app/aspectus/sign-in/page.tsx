@@ -75,7 +75,7 @@ export default function AspectusSignIn() {
 
       if (mode === "link") {
         const { error: otpError } = await db.auth.signInWithOtp({
-          email: normalized, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + "/aspectus/auth/callback" }
+          email: normalized, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + "/aspectus/auth/callback?flow=setup" }
         });
         if (otpError) throw otpError;
         setSuccess("We sent a secure sign-in link. Open the newest email; after signing in, you can set a username and password.");
